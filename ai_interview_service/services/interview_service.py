@@ -29,6 +29,10 @@ def save_answer(session: InterviewSession, answer: str | None, skip: bool):
     """
     Save an answer to the interview session.
     """
+    ## Change made here to check if the session is completed before saving the answer
+    if session.status == InterviewStatusEnum.COMPLETED:
+        raise ValueError("Cannot submit an answer: interview session already completed.")
+    
     question = session.questions[session.current_index]  # Ensure the question is recorded  
     session.answers.append(
         Answer(

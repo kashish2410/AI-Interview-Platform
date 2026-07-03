@@ -33,10 +33,14 @@ async def start_interview():
 @router.post("/submit",response_model=AnswerResponse)
 async def submit_answer(answerReq: AnswerRequest ):
     #check valid session id
-    session = get_session(answerReq.session_id)
+    try :
+        session = get_session(answerReq.session_id)
 
-    if not session or session.status == InterviewStatusEnum.COMPLETED:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid or completed session ID.")
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid session ID.")
+
+    if session.status == InterviewStatusEnum.COMPLETED:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session ID Completed.")
 
     #save answer to session
     save_answer(session, answerReq.answer, answerReq.skip)
@@ -55,10 +59,14 @@ async def submit_answer(answerReq: AnswerRequest ):
 
 @router.put("/end/{session_id}") ## add response model
 async def end_interview(session_id: str):
-    session = get_session(session_id)
 
-    if not session or session.status == InterviewStatusEnum.COMPLETED:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid or completed session ID.")
+    try:
+        session = get_session(session_id)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid session ID.")
+
+    if session.status == InterviewStatusEnum.COMPLETED:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session ID Completed.")
 
     session.status = InterviewStatusEnum.COMPLETED
 
@@ -68,10 +76,14 @@ async def end_interview(session_id: str):
 
 @router.get("/report/{session_id}")
 async def get_report(session_id: str):
-    session = get_session(session_id)
+    
+    try:
+        session = get_session(session_id)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid session ID.")
 
-    if not session or session.status == InterviewStatusEnum.COMPLETED:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid or completed session ID.")
+    if session.status != InterviewStatusEnum.COMPLETED:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Interview session not completed yet.")
 
     return {
         "result" : "Your interview report"
