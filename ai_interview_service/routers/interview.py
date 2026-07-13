@@ -1,5 +1,7 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 
+from services.ai_service import generate_questions_ai, generate_report
+from util.file_util import extract_text, validate_file
 from models.interview import InterviewStatusEnum
 from request_model.AnswerRequest import AnswerRequest
 from response_model.AnswerResponse import AnswerResponse
@@ -10,23 +12,42 @@ router = APIRouter(
     tags = ["Interview"]
 )
 
-@router.get("/start")
-async def start_interview():
-    questions = [
-        "What is your name?",
-        "What is your age?",
-        "What is your favorite programming language?",
-        "What is your experience with AI?", 
-        "What is JavaScript?",
-        "What is Inheritance?"
-    ]
+@router.post("/generate-question")
+async def generate_questions(
+    job_title : str = Form(...),
+    job_description : str = Form(...),
+    resume : UploadFile = File(...)
+):
+    #Validate resume file
+    await validate_file(resume)
+
+    #extract text from resume
+    resume_text = await extract_text(resume)
+
+    #generate intro and question from title , description and resume content
+    resp = await generate_questions_ai(job_title=job_title, job_description=job_description, resume_text = resume_text)
 
     session = create_session()
-    session.questions = questions
+    session.questions = resp.get("questions")
+    session.introText = resp.get("introText")
+
+    return {"session_id" : session.session_id}
+
+
+@router.get("/start/{session_id}")
+async def start_interview(session_id : str):
+     #check valid session id
+    try :
+        session = get_session(session_id)
+
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid session ID.")
+
+    if session.status == InterviewStatusEnum.COMPLETED:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session ID Completed.")
 
     return {
-        "introText": "Welcome to the AI Interview Platform! Lets get started with your interview.",
-        "session_id": session.session_id,
+        "introText": session.introText,
         "firstQuestion": session.questions[0]
     }
 
@@ -83,8 +104,11 @@ async def get_report(session_id: str):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid session ID.")
 
     if session.status != InterviewStatusEnum.COMPLETED:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Interview session not completed yet.")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Interview session not completed yet.")
 
-    return {
-        "result" : "Your interview report"
-    }
+    try:
+        resp = await generate_report(session.answers)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Failed to generate report. Please try again.")
+    
+    return {"result": resp}

@@ -1,3 +1,4 @@
+import "./App.css"; 
 import InterviewPage from "./pages/InterviewPage";
 
 function App() {

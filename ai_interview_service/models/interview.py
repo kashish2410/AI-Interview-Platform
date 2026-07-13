@@ -19,4 +19,5 @@ class InterviewSession(BaseModel):
     questions: list[str] = []
     answers: list[Answer] = []
     current_index : int = 0
+    introText : str = ""
 
