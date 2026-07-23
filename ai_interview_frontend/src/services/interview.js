@@ -57,7 +57,8 @@ export const generateQuestionAPI = async (formData) => {
         );      
         return response.data;
     } catch (error) {
-        console.error('Error ending interview:', error);
+        const detail = error?.response?.data?.detail;
+        throw new Error(detail || "Failed to generate questions. Please try again.");
     }   
     return null;
 }

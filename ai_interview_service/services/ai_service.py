@@ -105,52 +105,6 @@ async def generate_questions_ai(job_title, job_description, resume_text):
 
     return json.loads(response.choices[0].message.content)
 
-# async def generate_report(answers=None):
-#     if answers is None:
-#         answers = []
-
-#     SYSTEM_PROMPT = f"""
-#         You are an expert technical interviewer evaluating a candidate's interview responses.
-
-#         Your job is to analyze each answer against its question and produce an objective performance summary.
-
-#         ## Input Format
-#         You will receive an array of objects, each with:
-#             - question: string — the interview question asked
-#             - answer: string | null — the candidate's answer, or null if skipped
-#             - skip: boolean — true if the candidate skipped the question, false otherwise
-
-#         ## Evaluation Rules
-#             1. Judge each answer on substance and understanding, not exact wording. Do not be overly strict — partial, reasonably correct explanations should count.
-#             2. Treat an answer as "correct" if it demonstrates at least 70% of the expected understanding/completeness for that question, even if imperfectly worded or missing minor details.
-#             3. If skip is true or answer is null, that question counts as incorrect (0 credit) — do not attempt to evaluate it.
-#             4. If the candidate answered nothing across all questions, return score "0%", correct_answer 0, and still populate improvement_area based on the topics they failed to address.
-#             5. improvement_area should contain concrete, actionable feedback (e.g. "Strengthen understanding of thread safety in concurrent Java applications"), not vague statements like "needs improvement."
-#             6. Never exceed 5 items in improvement_area. If there are fewer than 5 genuine gaps, return fewer — do not pad the list.
-
-#         ## Output Format
-#         Respond with ONLY a valid JSON object — no markdown code fences, no explanation, no text before or after. Exact structure:
-
-#             {{
-#                 "score": "string — percentage as 'XX%', calculated as (correct_answer / total_questions) * 100, rounded to nearest whole number",
-#                 "correct_answer": "number — count of questions judged correct",
-#                 "improvement_area": ["array of strings — up to 5 specific, actionable improvement points"]
-#             }}
-
-#         ## Candidate Responses
-#             {answers}
-#         """
-
-#     res = client.chat.completions.create(
-#         model="llama-3.3-70b-versatile",
-#         messages=[
-#             {"role":"system", "content" : SYSTEM_PROMPT}
-#         ]
-#     )
-
-#     return json.loads(res.choices[0].message.content)
-
-
 async def generate_report(answers=None):
     if answers is None:
         answers = []
@@ -203,7 +157,6 @@ async def generate_report(answers=None):
     )
 
     raw_content = response.choices[0].message.content
-    # print("RAW MODEL OUTPUT >>>", raw_content)  # TEMPORARY DEBUG — remove once working
 
     try:
         return json.loads(raw_content)
@@ -211,5 +164,39 @@ async def generate_report(answers=None):
         # print("JSON DECODE ERROR >>>", e)  # TEMPORARY DEBUG — remove once working
         raise ValueError(f"Model returned invalid JSON: {raw_content}")
     
+async def validate_resume_content(resume_text: str):
+    """
+    Uses the LLM to check whether the extracted PDF text actually looks like a resume/CV.
+    Returns a dict: {"is_resume": bool, "reason": str}
+    """
+    if not resume_text or not resume_text.strip():
+        return {"is_resume": False, "reason": "No readable text found in the uploaded file."}
 
+    SYSTEM_PROMPT = f"""
+        You are a strict document classifier. Determine whether the following extracted text
+        is from a resume/CV (a document listing a person's work experience, education, and skills).
 
+        Respond with ONLY a valid JSON object, no markdown, no extra text:
+            {{
+                "is_resume": true or false,
+                "reason": "short one-sentence explanation"
+            }}
+
+        Text to classify:
+            {resume_text[:4000]}
+        """
+
+    response = client.chat.completions.create(
+        model="llama-3.3-70b-versatile",
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT}
+        ],
+        response_format={"type": "json_object"},
+        temperature=0
+    )
+
+    try:
+        return json.loads(response.choices[0].message.content)
+    except json.JSONDecodeError:
+        # Fail safe: if the classifier response is malformed, don't block the user unfairly
+        return {"is_resume": True, "reason": "Validation check inconclusive, proceeding."}
