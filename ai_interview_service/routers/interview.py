@@ -1,11 +1,12 @@
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status, Request
 
-from services.ai_service import generate_questions_ai, generate_report
+from services.ai_service import generate_questions_ai, generate_report, validate_resume_content
 from util.file_util import extract_text, validate_file
 from models.interview import InterviewStatusEnum
 from request_model.AnswerRequest import AnswerRequest
 from response_model.AnswerResponse import AnswerResponse
 from services.interview_service import create_session, get_session, save_answer
+from rate_limiter import limiter
 
 router = APIRouter(
     prefix="/interview",
@@ -13,7 +14,9 @@ router = APIRouter(
 )
 
 @router.post("/generate-question")
+@limiter.limit("5/minute")      
 async def generate_questions(
+    request: Request, 
     job_title : str = Form(...),
     job_description : str = Form(...),
     resume : UploadFile = File(...)
@@ -23,6 +26,11 @@ async def generate_questions(
 
     #extract text from resume
     resume_text = await extract_text(resume)
+
+    validation = await validate_resume_content(resume_text)
+    
+    if not validation.get("is_resume"):
+        raise HTTPException(status_code=400, detail=validation.get("reason", "..."))
 
     #generate intro and question from title , description and resume content
     resp = await generate_questions_ai(job_title=job_title, job_description=job_description, resume_text = resume_text)
@@ -96,7 +104,8 @@ async def end_interview(session_id: str):
         }
 
 @router.get("/report/{session_id}")
-async def get_report(session_id: str):
+@limiter.limit("10/minute")
+async def get_report(request: Request, session_id: str):
     
     try:
         session = get_session(session_id)
