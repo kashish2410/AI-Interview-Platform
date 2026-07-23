@@ -39,6 +39,22 @@
   letter-spacing: 0.02em;
 }
 
+.caption-text {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  text-align: center;
+  min-height: 1.3em;
+  max-height: 4.5em;
+  overflow-y: auto;
+}
+
+.bot-section.active .caption-text,
+.candidate-section.active .caption-text {
+  color: var(--text);
+}
+
 .speaking-gif {
   width: 140px;
   height: 140px;

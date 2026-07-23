@@ -8,6 +8,7 @@ export const useSpeechToText = (onSilence) => {
     const transcriptRef = useRef("");
     const [transcript,setTranscript] = useState("");
     const isListeningRef = useRef(false);
+    const [interimText, setInterimText] = useState("");
 
     useEffect(() => {
         onSilenceRef.current = onSilence;
@@ -18,6 +19,10 @@ export const useSpeechToText = (onSilence) => {
     }, [transcript]);
 
     const startListening = () => {
+            setTranscript("");
+            setInterimText("");
+            transcriptRef.current = "";
+
         const speechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
         if(!speechRecognition) {
@@ -46,6 +51,9 @@ export const useSpeechToText = (onSilence) => {
 
             if(finalText) {
                 setTranscript(prev => (prev + " " + finalText).trim());
+                setInterimText("");
+            } else {
+                setInterimText(interimTranscript);
             }
 
             if(finalText || interimTranscript) {
@@ -86,8 +94,11 @@ export const useSpeechToText = (onSilence) => {
         isListeningRef.current = false;
         recognitionRef.current?.stop();
         clearTimeout(silenceTimeRef.current);
+        setInterimText("");
     }
 
-    return { startListening, stopListening, resetSilenceTimer };
+    const liveTranscript = (transcript + " " + interimText).trim();
+
+    return { startListening, stopListening, resetSilenceTimer, liveTranscript};
 
 };
