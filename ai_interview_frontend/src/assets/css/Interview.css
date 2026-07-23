@@ -50,6 +50,51 @@
   overflow-y: auto;
 }
 
+/* ===== Webcam toggle ===== */
+.video-toggle-btn {
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--cyan);
+  background: var(--cyan-soft);
+  border: 1px solid #38bdf855;
+  border-radius: 999px;
+  padding: 5px 14px;
+  cursor: pointer;
+  transition: background var(--transition), transform var(--transition);
+}
+
+.video-toggle-btn:hover {
+  background: #38bdf855;
+}
+
+.video-toggle-btn:active {
+  transform: translateY(1px);
+}
+
+.candidate-visual {
+  width: 140px;
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.candidate-video {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  border: 1px solid var(--border);
+}
+
+.video-error-text {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--danger);
+}
+
 .bot-section.active .caption-text,
 .candidate-section.active .caption-text {
   color: var(--text);
