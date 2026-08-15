@@ -97,7 +97,7 @@ async def generate_questions_ai(job_title, job_description, resume_text):
                 }}
         """
     response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model="openai/gpt-oss-120b",
         messages=[
             {"role":"system", "content" : SYSTEM_PROMPT}
         ]
@@ -148,7 +148,7 @@ async def generate_report(answers=None):
         """
 
     response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model="openai/gpt-oss-120b",
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT}
         ],
@@ -187,7 +187,7 @@ async def validate_resume_content(resume_text: str):
         """
 
     response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model="openai/gpt-oss-120b",
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT}
         ],
